@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-1120
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.isco1120executivepractice.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-1120")
+  (:iri-base "https://itonami.cloud/ns/isco-1120-executive-practice#")
+
+  (class :isco-1120-executive-practice/ExecutivePractice
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-1120-executive-practice/DomainGovernedArtifact])
+    (:primary-key :isco-1120-executive-practice/entityId)
+    (:required [:isco-1120-executive-practice/entityId :isco-1120-executive-practice/iscoCode :isco-1120-executive-practice/businessName :isco-1120-executive-practice/foundedDate :isco-1120-executive-practice/activeStatus])
+    (:invariant "Actions classified as :high or :safety-critical must always pass through the governor before execution.")
+    (:meaning "Gatekeeper for all actions proposed by the actor or robot; never dispatches hardware itself."))
+
+  (class :isco-1120-executive-practice/SiteRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-1120-executive-practice/DomainGovernedArtifact])
+    (:primary-key :isco-1120-executive-practice/entityId)
+    (:required [:isco-1120-executive-practice/entityId :isco-1120-executive-practice/siteName :isco-1120-executive-practice/floorArea :isco-1120-executive-practice/lastInspection :isco-1120-executive-practice/compliant])
+    (:invariant "The actor may propose actions but cannot unilaterally execute safety-critical or high-level actions.")
+    (:meaning "The site-monitoring robot that performs physical walkthrough checks and compliance evidence capture."))
+
+  (class :isco-1120-executive-practice/WalkthroughEvidence
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-1120-executive-practice/DomainGovernedArtifact])
+    (:primary-key :isco-1120-executive-practice/entityId)
+    (:required [:isco-1120-executive-practice/entityId :isco-1120-executive-practice/captureTimestamp :isco-1120-executive-practice/evidenceType :isco-1120-executive-practice/confidenceScore :isco-1120-executive-practice/verified])
+    (:invariant "Once appended, a ledger entry is immutable and cannot be modified or deleted.")
+    (:meaning "Immutable audit trail preserving the executive's own decision and compliance records."))
+
+  (class :isco-1120-executive-practice/GovernorDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-1120-executive-practice/DomainGovernedArtifact])
+    (:primary-key :isco-1120-executive-practice/entityId)
+    (:required [:isco-1120-executive-practice/entityId :isco-1120-executive-practice/decisionTimestamp :isco-1120-executive-practice/decisionLevel :isco-1120-executive-practice/approved :isco-1120-executive-practice/rationale])
+    (:invariant "Every walkthrough must produce at least one WalkthroughEvidence record linked to the SiteRecord.")
+    (:meaning "The physical domain work performed by the robot across the operator's small-business sites."))
+
+  (class :isco-1120-executive-practice/ProposedAction
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-1120-executive-practice/DomainGovernedArtifact])
+    (:primary-key :isco-1120-executive-practice/entityId)
+    (:required [:isco-1120-executive-practice/entityId :isco-1120-executive-practice/actionType :isco-1120-executive-practice/proposedTimestamp :isco-1120-executive-practice/riskLevel :isco-1120-executive-practice/executed])
+    (:invariant "All SiteRecords, WalkthroughEvidence, and ComplianceLedger entries must belong to exactly one ExecutivePractice.")
+    (:meaning "Defines the scope of the independent small-business enterprise under ISCO-08 1120."))
+
+  (class :isco-1120-executive-practice/ComplianceLedger
+    (:extends [:kotoba/Resource])
+    (:implements [:isco-1120-executive-practice/DomainGovernedArtifact])
+    (:primary-key :isco-1120-executive-practice/entityId)
+    (:required [:isco-1120-executive-practice/entityId :isco-1120-executive-practice/ledgerTimestamp :isco-1120-executive-practice/entryType :isco-1120-executive-practice/immutable :isco-1120-executive-practice/chainHash])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit ledger recording compliance events and decisions for the executive practice."))
+
+  (relation :isco-1120-executive-practice/practiceOperatesSite
+    (:from :isco-1120-executive-practice/ExecutivePractice)
+    (:to :isco-1120-executive-practice/SiteRecord)
+    (:foreign-key :isco-1120-executive-practice/entityId))
+
+  (relation :isco-1120-executive-practice/siteHasWalkthrough
+    (:from :isco-1120-executive-practice/SiteRecord)
+    (:to :isco-1120-executive-practice/WalkthroughEvidence)
+    (:foreign-key :isco-1120-executive-practice/entityId))
+
+  (relation :isco-1120-executive-practice/actionRequiresGovernor
+    (:from :isco-1120-executive-practice/ProposedAction)
+    (:to :isco-1120-executive-practice/GovernorDecision)
+    (:foreign-key :isco-1120-executive-practice/entityId))
+
+  (relation :isco-1120-executive-practice/decisionLoggedInLedger
+    (:from :isco-1120-executive-practice/GovernorDecision)
+    (:to :isco-1120-executive-practice/ComplianceLedger)
+    (:foreign-key :isco-1120-executive-practice/entityId))
+
+  (relation :isco-1120-executive-practice/walkthroughTriggersAction
+    (:from :isco-1120-executive-practice/WalkthroughEvidence)
+    (:to :isco-1120-executive-practice/ProposedAction)
+    (:foreign-key :isco-1120-executive-practice/entityId))
+
+  (action :isco-1120-executive-practice/initiate-walkthrough
+    (:target :isco-1120-executive-practice/SiteRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Dispatch the site-monitoring robot to perform a compliance walkthrough at the specified site."))
+
+  (action :isco-1120-executive-practice/propose-governed-action
+    (:target :isco-1120-executive-practice/ProposedAction)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a proposed action for Executive Governor review and gating."))
+
+  (action :isco-1120-executive-practice/render-governor-decision
+    (:target :isco-1120-executive-practice/GovernorDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record the Executive Governor's approval or rejection of a proposed action."))
+
+  (action :isco-1120-executive-practice/append-compliance-entry
+    (:target :isco-1120-executive-practice/ComplianceLedger)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable entry to the compliance audit ledger."))
+
+  (action :isco-1120-executive-practice/verify-walkthrough-evidence
+    (:target :isco-1120-executive-practice/WalkthroughEvidence)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark captured walkthrough evidence as independently verified."))
+
+)
