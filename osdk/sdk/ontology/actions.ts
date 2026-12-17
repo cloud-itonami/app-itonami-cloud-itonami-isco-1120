@@ -1,5 +1,3 @@
-export { appendComplianceEntry } from './actions/appendComplianceEntry.js';
-export { initiateWalkthrough } from './actions/initiateWalkthrough.js';
-export { proposeGovernedAction } from './actions/proposeGovernedAction.js';
-export { renderGovernorDecision } from './actions/renderGovernorDecision.js';
-export { verifyWalkthroughEvidence } from './actions/verifyWalkthroughEvidence.js';
+export { confirmTaxonomyScheme } from './actions/confirmTaxonomyScheme.js';
+export { recordCrosswalkEdge } from './actions/recordCrosswalkEdge.js';
+export { registerConceptNode } from './actions/registerConceptNode.js';
